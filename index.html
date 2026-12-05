@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Car CRM – Kapejko Studios</title>
+<meta name="description" content="Kleines CRM für Gebrauchtwagen-Leads: Autos, Händler, Aktivitäten und Pipeline. PHP + SQLite.">
+<link rel="icon" href="/favicon.ico">
+<style>
+:root{--bg:#000;--panel:#15151c;--panel2:#1c1c25;--line:#26262f;--text:#f4f2ee;--muted:#b5b1a9;
+  --accent:#8f7bff;--gold:#e0b573;--green:#5fd39a;--red:#ff6b6b;--radius:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:15px/1.45 'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+header{display:flex;flex-wrap:wrap;gap:.8rem;align-items:center;justify-content:space-between;padding:1rem 1.2rem;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(0,0,0,.92);backdrop-filter:blur(6px);z-index:10}
+.brand{display:flex;align-items:center;gap:.7rem}
+.brand b{font-size:1.15rem;letter-spacing:.04em}
+.brand small{color:var(--muted);font-size:.78rem}
+.tabs{display:flex;gap:.35rem;flex-wrap:wrap}
+.tabs button,.btn{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:.45rem .95rem;cursor:pointer;font-size:.85rem}
+.tabs button.on{background:var(--accent);border-color:var(--accent);color:#0b0820;font-weight:700}
+.btn:hover,.tabs button:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#0b0820;font-weight:700}
+.btn.danger{border-color:#5a2a2a;color:var(--red)}
+.btn.small{padding:.25rem .6rem;font-size:.78rem}
+main{max-width:1250px;margin:0 auto;padding:1.2rem}
+.note{color:var(--muted);font-size:.82rem;margin:.2rem 0 1rem}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.8rem;margin-bottom:1.2rem}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:.9rem 1rem}
+.stat .v{font-size:1.6rem;font-weight:700}
+.stat .l{color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.08em}
+.board{display:grid;grid-template-columns:repeat(6,minmax(180px,1fr));gap:.7rem;overflow-x:auto;padding-bottom:.5rem}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:.7rem;min-height:140px}
+.col h3{font-size:.78rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);display:flex;justify-content:space-between;margin-bottom:.6rem}
+.card{background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;padding:.6rem .7rem;margin-bottom:.5rem;cursor:pointer}
+.card:hover{border-color:var(--accent)}
+.card .t{font-weight:600}
+.card .m{color:var(--muted);font-size:.8rem}
+.st-gekauft{border-left-color:var(--green)}.st-abgelehnt{border-left-color:var(--red);opacity:.75}
+.st-verhandelt{border-left-color:var(--gold)}
+.toolbar{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.8rem;align-items:center}
+.toolbar input,.toolbar select{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:.45rem .9rem}
+.toolbar input{flex:1;min-width:180px}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+th,td{padding:.55rem .7rem;text-align:left;border-bottom:1px solid var(--line);font-size:.88rem;white-space:nowrap}
+th{color:var(--muted);font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;user-select:none}
+tr.row{cursor:pointer}tr.row:hover td{background:var(--panel2)}
+.tablewrap{overflow-x:auto;border-radius:var(--radius)}
+.pill{display:inline-block;border-radius:999px;padding:.08rem .55rem;font-size:.75rem;background:var(--panel2);border:1px solid var(--line)}
+.stars{color:var(--gold);letter-spacing:1px}
+.hidden{display:none!important}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:var(--radius);width:min(760px,94vw);max-height:92vh;padding:0}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;padding:1rem 1.2rem;border-bottom:1px solid var(--line)}
+.dlg-body{padding:1rem 1.2rem;overflow-y:auto;max-height:calc(92vh - 130px)}
+.dlg-foot{display:flex;gap:.5rem;justify-content:flex-end;padding:.8rem 1.2rem;border-top:1px solid var(--line);flex-wrap:wrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.7rem}
+label{display:flex;flex-direction:column;gap:.25rem;font-size:.78rem;color:var(--muted)}
+label input,label select,label textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.5rem .6rem;color:var(--text);font-size:.9rem}
+label.full{grid-column:1/-1}
+textarea{min-height:70px;resize:vertical}
+.acts{margin-top:1rem}
+.acts h4{margin-bottom:.5rem}
+.act{border-left:2px solid var(--line);padding:.3rem 0 .3rem .7rem;margin-bottom:.4rem;font-size:.86rem}
+.act .when{color:var(--muted);font-size:.75rem}
+.addact{display:flex;gap:.4rem;margin:.6rem 0;flex-wrap:wrap}
+.addact select,.addact input{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.45rem .6rem}
+.addact input{flex:1;min-width:160px}
+.err{color:var(--red);font-size:.85rem;min-height:1.2em}
+#toast{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--accent);border-radius:999px;padding:.55rem 1.1rem;font-size:.88rem;opacity:0;transition:opacity .3s;pointer-events:none;z-index:50}
+#toast.show{opacity:1}
+footer{color:var(--muted);font-size:.78rem;text-align:center;padding:2rem 1rem}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><b>Car CRM</b><small data-i18n="tagline">Gebrauchtwagen-Leads · PHP + SQLite</small></div>
+  <nav class="tabs" id="tabs">
+    <button data-view="board" class="on" data-i18n="tabBoard">Pipeline</button>
+    <button data-view="list" data-i18n="tabList">Autos</button>
+    <button data-view="dealers" data-i18n="tabDealers">Händler</button>
+  </nav>
+  <div class="tabs">
+    <button class="btn primary" id="btnNew" data-i18n="newCar">+ Auto</button>
+    <button class="btn" id="btnLang">EN</button>
+  </div>
+</header>
+
+<main>
+  <p class="note" data-i18n="demoNote">Öffentliche Demo: Änderungen sind für alle sichtbar. Mit „Demo zurücksetzen“ kommen die 10 Beispiel-Autos zurück.</p>
+  <section class="stats" id="stats"></section>
+
+  <section id="view-board"><div class="board" id="board"></div></section>
+
+  <section id="view-list" class="hidden">
+    <div class="toolbar">
+      <input id="q" type="search" data-i18n-ph="search" placeholder="Suchen: Marke, Modell, Händler, Ort …">
+      <select id="fStatus"></select>
+      <a class="btn" href="api.php?a=export" data-i18n="export">CSV exportieren</a>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr id="thead"></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table></div>
+  </section>
+
+  <section id="view-dealers" class="hidden">
+    <div class="toolbar"><button class="btn primary" id="btnNewDealer" data-i18n="newDealer">+ Händler</button></div>
+    <div class="tablewrap"><table>
+      <thead><tr><th data-i18n="dName">Name</th><th data-i18n="dCity">Ort</th><th data-i18n="dType">Typ</th><th data-i18n="dRating">Bewertung</th><th data-i18n="dCars">Autos</th><th data-i18n="dNotes">Notizen</th></tr></thead>
+      <tbody id="dbody"></tbody>
+    </table></div>
+  </section>
+
+  <p style="margin-top:1.5rem"><button class="btn danger" id="btnReset" data-i18n="reset">Demo zurücksetzen</button></p>
+</main>
+
+<dialog id="dlgCar">
+  <form method="dialog" id="carForm">
+    <div class="dlg-head"><b id="carTitle"></b><button class="btn small" value="cancel" formnovalidate>✕</button></div>
+    <div class="dlg-body">
+      <div class="grid">
+        <label><span data-i18n="fMake">Marke</span><input name="make" required maxlength="40"></label>
+        <label><span data-i18n="fModel">Modell</span><input name="model" required maxlength="60"></label>
+        <label><span data-i18n="fBody">Karosserie</span><input name="body" maxlength="40"></label>
+        <label><span data-i18n="fYear">Baujahr</span><input name="year" type="number" min="1950" max="2100" required></label>
+        <label><span data-i18n="fKm">Kilometer</span><input name="km" type="number" min="0" max="2000000" required></label>
+        <label><span data-i18n="fPrice">Preis (€)</span><input name="price" type="number" min="0" max="1000000" required></label>
+        <label><span data-i18n="fFuel">Kraftstoff</span><input name="fuel" maxlength="20"></label>
+        <label><span data-i18n="fTuv">TÜV bis</span><input name="tuv_until" maxlength="20" placeholder="MM/JJJJ"></label>
+        <label><span data-i18n="fStatus">Status</span><select name="status" id="selStatus"></select></label>
+        <label><span data-i18n="fScore">Bewertung (0–5)</span><input name="score" type="number" min="0" max="5"></label>
+        <label><span data-i18n="fDealer">Händler</span><select name="dealer_id" id="selDealer"></select></label>
+        <label class="full"><span data-i18n="fUrl">Link zur Anzeige</span><input name="source_url" type="url" maxlength="400"></label>
+        <label class="full"><span data-i18n="fNotes">Notizen</span><textarea name="notes" maxlength="1000"></textarea></label>
+      </div>
+      <div class="acts" id="actBox">
+        <h4 data-i18n="activities">Aktivitäten</h4>
+        <div class="addact">
+          <select id="actType"></select>
+          <input id="actNote" maxlength="500" data-i18n-ph="actPh" placeholder="z. B. Händler angerufen, Preis verhandelt">
+          <button class="btn small" type="button" id="btnAct" data-i18n="add">Hinzufügen</button>
+        </div>
+        <div id="actList"></div>
+      </div>
+      <p class="err" id="carErr"></p>
+    </div>
+    <div class="dlg-foot">
+      <a class="btn" id="carLink" target="_blank" rel="noopener noreferrer" data-i18n="openAd">Anzeige öffnen</a>
+      <button class="btn danger" type="button" id="btnDel" data-i18n="delete">Löschen</button>
+      <button class="btn primary" type="submit" value="save" data-i18n="save">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgDealer">
+  <form method="dialog" id="dealerForm">
+    <div class="dlg-head"><b data-i18n="dealer">Händler</b><button class="btn small" value="cancel" formnovalidate>✕</button></div>
+    <div class="dlg-body"><div class="grid">
+      <label><span data-i18n="dName">Name</span><input name="name" required maxlength="80"></label>
+      <label><span data-i18n="dCity">Ort</span><input name="city" maxlength="60"></label>
+      <label><span data-i18n="dType">Typ</span><select name="type"><option>Händler</option><option>Privat</option></select></label>
+      <label><span data-i18n="dRating">Bewertung (0–5)</span><input name="rating" type="number" min="0" max="5"></label>
+      <label class="full"><span data-i18n="dNotes">Notizen</span><textarea name="notes" maxlength="500"></textarea></label>
+    </div><p class="err" id="dealerErr"></p></div>
+    <div class="dlg-foot"><button class="btn primary" type="submit" value="save" data-i18n="save">Speichern</button></div>
+  </form>
+</dialog>
+
+<div id="toast"></div>
+<footer>Car CRM · <a href="https://github.com/Kapejkooo/car-crm">GitHub</a> · Kapejko Studios</footer>
+
+<script>
+/**
+ * Car CRM front end.
+ * One small class (CrmApp) holds the state, talks to api.php and renders
+ * the three views. All user data is inserted with textContent (no innerHTML),
+ * so nothing typed into the CRM can run as code.
+ */
+const I18N = {
+  de: { tagline:'Gebrauchtwagen-Leads · PHP + SQLite', tabBoard:'Pipeline', tabList:'Autos', tabDealers:'Händler',
+    newCar:'+ Auto', newDealer:'+ Händler', search:'Suchen: Marke, Modell, Händler, Ort …', export:'CSV exportieren',
+    reset:'Demo zurücksetzen', resetConfirm:'Wirklich alle Änderungen löschen und die 10 Beispiel-Autos wiederherstellen? Klicke nochmal zum Bestätigen.',
+    demoNote:'Öffentliche Demo: Änderungen sind für alle sichtbar. Mit „Demo zurücksetzen“ kommen die 10 Beispiel-Autos zurück.',
+    sTotal:'Autos gesamt', sAvgPrice:'Ø Preis', sAvgKm:'Ø Kilometer', sOpen:'Offene Leads', all:'Alle Status',
+    fMake:'Marke', fModel:'Modell', fBody:'Karosserie', fYear:'Baujahr', fKm:'Kilometer', fPrice:'Preis (€)', fFuel:'Kraftstoff',
+    fTuv:'TÜV bis', fStatus:'Status', fScore:'Bewertung (0–5)', fDealer:'Händler', fUrl:'Link zur Anzeige', fNotes:'Notizen',
+    activities:'Aktivitäten', add:'Hinzufügen', actPh:'z. B. Händler angerufen, Preis verhandelt', openAd:'Anzeige öffnen',
+    delete:'Löschen', deleteConfirm:'Nochmal klicken zum Löschen', save:'Speichern', saved:'Gespeichert', deleted:'Gelöscht',
+    dealer:'Händler', dName:'Name', dCity:'Ort', dType:'Typ', dRating:'Bewertung', dCars:'Autos', dNotes:'Notizen',
+    noDealer:'– kein Händler –', newTitle:'Neues Auto', saveFirst:'Erst speichern, dann Aktivitäten hinzufügen.',
+    cols:['Auto','Baujahr','km','Preis','TÜV','Status','★','Händler','Ort'],
+    st:{neu:'Neu',angefragt:'Angefragt',besichtigt:'Besichtigt',verhandelt:'Verhandelt',gekauft:'Gekauft',abgelehnt:'Abgelehnt'},
+    at:{anruf:'Anruf',email:'E-Mail',besichtigung:'Besichtigung',notiz:'Notiz'}, offline:'Server nicht erreichbar' },
+  en: { tagline:'Used-car leads · PHP + SQLite', tabBoard:'Pipeline', tabList:'Cars', tabDealers:'Dealers',
+    newCar:'+ Car', newDealer:'+ Dealer', search:'Search: make, model, dealer, city …', export:'Export CSV',
+    reset:'Reset demo', resetConfirm:'Really delete all changes and restore the 10 sample cars? Click again to confirm.',
+    demoNote:'Public demo: changes are visible to everyone. “Reset demo” brings back the 10 sample cars.',
+    sTotal:'Cars total', sAvgPrice:'Avg. price', sAvgKm:'Avg. mileage', sOpen:'Open leads', all:'All statuses',
+    fMake:'Make', fModel:'Model', fBody:'Body type', fYear:'Year', fKm:'Mileage (km)', fPrice:'Price (€)', fFuel:'Fuel',
+    fTuv:'MOT (TÜV) until', fStatus:'Status', fScore:'Rating (0–5)', fDealer:'Dealer', fUrl:'Link to listing', fNotes:'Notes',
+    activities:'Activities', add:'Add', actPh:'e.g. called dealer, negotiated price', openAd:'Open listing',
+    delete:'Delete', deleteConfirm:'Click again to delete', save:'Save', saved:'Saved', deleted:'Deleted',
+    dealer:'Dealer', dName:'Name', dCity:'City', dType:'Type', dRating:'Rating', dCars:'Cars', dNotes:'Notes',
+    noDealer:'– no dealer –', newTitle:'New car', saveFirst:'Save first, then add activities.',
+    cols:['Car','Year','km','Price','MOT','Status','★','Dealer','City'],
+    st:{neu:'New',angefragt:'Contacted',besichtigt:'Viewed',verhandelt:'Negotiating',gekauft:'Bought',abgelehnt:'Rejected'},
+    at:{anruf:'Call',email:'E-mail',besichtigung:'Viewing',notiz:'Note'}, offline:'Server not reachable' }
+};
+
+class CrmApp {
+  constructor() {
+    this.lang = 'de';
+    this.data = { cars: [], dealers: [], activities: [], stats: null, statuses: [], activity_types: [] };
+    this.view = 'board';
+    this.sort = { key: 'updated', dir: -1 };
+    this.currentCarId = 0;
+    this.resetArmed = false;
+    this.deleteArmed = false;
+    try { this.lang = localStorage.getItem('crm-lang') || 'de'; } catch (e) {}
+    this.bind();
+    this.applyLang();
+    this.load();
+  }
+
+  t(key) { return I18N[this.lang][key]; }
+
+  // ---------- server ----------
+  async call(action, body) {
+    const opts = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+    let res;
+    try { res = await fetch('api.php?a=' + action, opts); }
+    catch (e) { throw new Error(this.t('offline')); }
+    const json = await res.json().catch(() => ({ ok: false, error: this.t('offline') }));
+    if (!json.ok) throw new Error(json.error || 'Error');
+    this.data = json;
+    return json;
+  }
+  async load() {
+    try { await this.call('all'); this.render(); }
+    catch (e) { this.toast(e.message); }
+  }
+
+  // ---------- events ----------
+  bind() {
+    document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => this.show(b.dataset.view)));
+    document.getElementById('btnNew').onclick = () => this.openCar(0);
+    document.getElementById('btnNewDealer').onclick = () => this.openDealer(0);
+    document.getElementById('btnLang').onclick = () => { this.lang = this.lang === 'de' ? 'en' : 'de'; try { localStorage.setItem('crm-lang', this.lang); } catch (e) {} this.applyLang(); this.render(); };
+    document.getElementById('q').oninput = () => this.renderList();
+    document.getElementById('fStatus').onchange = () => this.renderList();
+    document.getElementById('btnReset').onclick = () => this.reset();
+    document.getElementById('carForm').addEventListener('submit', e => this.saveCar(e));
+    document.getElementById('dealerForm').addEventListener('submit', e => this.saveDealer(e));
+    document.getElementById('btnDel').onclick = () => this.deleteCar();
+    document.getElementById('btnAct').onclick = () => this.addActivity();
+  }
+
+  show(view) {
+    this.view = view;
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.view === view));
+    ['board', 'list', 'dealers'].forEach(v => document.getElementById('view-' + v).classList.toggle('hidden', v !== view));
+  }
+
+  applyLang() {
+    document.documentElement.lang = this.lang;
+    document.getElementById('btnLang').textContent = this.lang === 'de' ? 'EN' : 'DE';
+    document.querySelectorAll('[data-i18n]').forEach(el => { const v = this.t(el.dataset.i18n); if (typeof v === 'string') el.textContent = v; });
+    document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = this.t(el.dataset.i18nPh); });
+  }
+
+  // ---------- rendering helpers ----------
+  el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
+  euro(n) { return n.toLocaleString(this.lang === 'de' ? 'de-DE' : 'en-GB') + ' €'; }
+  num(n) { return n.toLocaleString(this.lang === 'de' ? 'de-DE' : 'en-GB'); }
+  stars(n) { return '★'.repeat(n) + '☆'.repeat(5 - n); }
+  date(iso) { return new Date(iso).toLocaleString(this.lang === 'de' ? 'de-DE' : 'en-GB', { dateStyle: 'short', timeStyle: 'short' }); }
+
+  render() {
+    this.renderStats(); this.renderBoard(); this.renderList(); this.renderDealers(); this.fillSelects();
+  }
+
+  renderStats() {
+    const s = this.data.stats; if (!s) return;
+    const open = s.by_status.neu + s.by_status.angefragt + s.by_status.besichtigt + s.by_status.verhandelt;
+    const box = document.getElementById('stats'); box.replaceChildren();
+    [[s.total, 'sTotal'], [this.euro(s.avg_price), 'sAvgPrice'], [this.num(s.avg_km) + ' km', 'sAvgKm'], [open, 'sOpen']].forEach(([v, l]) => {
+      const d = this.el('div', 'stat'); d.append(this.el('div', 'v', String(v)), this.el('div', 'l', this.t(l))); box.append(d);
+    });
+  }
+
+  carCard(c) {
+    const card = this.el('div', 'card st-' + c.status);
+    card.append(this.el('div', 't', c.make + ' ' + c.model));
+    card.append(this.el('div', 'm', c.year + ' · ' + this.num(c.km) + ' km · ' + this.euro(c.price)));
+    card.append(this.el('div', 'm', (c.dealer_name || '–') + (c.dealer_city ? ', ' + c.dealer_city : '')));
+    card.append(this.el('div', 'stars', this.stars(c.score)));
+    card.onclick = () => this.openCar(c.id);
+    return card;
+  }
+
+  renderBoard() {
+    const board = document.getElementById('board'); board.replaceChildren();
+    this.data.statuses.forEach(st => {
+      const cars = this.data.cars.filter(c => c.status === st);
+      const col = this.el('div', 'col');
+      const h = this.el('h3'); h.append(this.el('span', '', this.t('st')[st]), this.el('span', '', String(cars.length)));
+      col.append(h); cars.forEach(c => col.append(this.carCard(c))); board.append(col);
+    });
+  }
+
+  renderList() {
+    const head = document.getElementById('thead'); head.replaceChildren();
+    const keys = ['make', 'year', 'km', 'price', 'tuv_until', 'status', 'score', 'dealer_name', 'dealer_city'];
+    this.t('cols').forEach((label, i) => {
+      const th = this.el('th', '', label + (this.sort.key === keys[i] ? (this.sort.dir > 0 ? ' ▲' : ' ▼') : ''));
+      th.onclick = () => { this.sort = { key: keys[i], dir: this.sort.key === keys[i] ? -this.sort.dir : 1 }; this.renderList(); };
+      head.append(th);
+    });
+    const q = document.getElementById('q').value.trim().toLowerCase();
+    const fs = document.getElementById('fStatus').value;
+    let cars = this.data.cars.filter(c => (!fs || c.status === fs) &&
+      (!q || [c.make, c.model, c.body, c.dealer_name, c.dealer_city, c.notes].join(' ').toLowerCase().includes(q)));
+    const { key, dir } = this.sort;
+    cars = cars.slice().sort((a, b) => { const x = a[key] ?? '', y = b[key] ?? ''; return (x > y ? 1 : x < y ? -1 : 0) * dir; });
+    const body = document.getElementById('tbody'); body.replaceChildren();
+    cars.forEach(c => {
+      const tr = this.el('tr', 'row');
+      const st = this.el('span', 'pill', this.t('st')[c.status]);
+      [c.make + ' ' + c.model, c.year, this.num(c.km), this.euro(c.price), c.tuv_until || '–', st, this.stars(c.score), c.dealer_name || '–', c.dealer_city || '–']
+        .forEach(v => { const td = this.el('td'); if (v instanceof Node) td.append(v); else td.textContent = String(v); tr.append(td); });
+      tr.onclick = () => this.openCar(c.id);
+      body.append(tr);
+    });
+  }
+
+  renderDealers() {
+    const body = document.getElementById('dbody'); body.replaceChildren();
+    this.data.dealers.forEach(d => {
+      const tr = this.el('tr', 'row');
+      [d.name, d.city || '–', d.type, this.stars(d.rating), d.car_count, d.notes || ''].forEach(v => tr.append(this.el('td', '', String(v))));
+      tr.onclick = () => this.openDealer(d.id);
+      body.append(tr);
+    });
+  }
+
+  fillSelects() {
+    const fill = (sel, items, keep) => { const v = sel.value; sel.replaceChildren(); items.forEach(([val, label]) => { const o = this.el('option', '', label); o.value = val; sel.append(o); }); if (keep) sel.value = v; };
+    fill(document.getElementById('fStatus'), [['', this.t('all')], ...this.data.statuses.map(s => [s, this.t('st')[s]])], true);
+    fill(document.getElementById('selStatus'), this.data.statuses.map(s => [s, this.t('st')[s]]));
+    fill(document.getElementById('selDealer'), [['', this.t('noDealer')], ...this.data.dealers.map(d => [d.id, d.name + (d.city ? ' (' + d.city + ')' : '')])]);
+    fill(document.getElementById('actType'), this.data.activity_types.map(a => [a, this.t('at')[a]]));
+  }
+
+  // ---------- car dialog ----------
+  openCar(id) {
+    this.fillSelects();
+    this.currentCarId = id; this.deleteArmed = false;
+    const f = document.getElementById('carForm');
+    const c = this.data.cars.find(x => x.id === id) || { make: '', model: '', body: '', year: new Date().getFullYear() - 10, km: 0, price: 0, fuel: 'Benzin', tuv_until: '', status: 'neu', score: 3, dealer_id: '', source_url: '', notes: '' };
+    ['make', 'model', 'body', 'year', 'km', 'price', 'fuel', 'tuv_until', 'status', 'score', 'source_url', 'notes'].forEach(k => { f.elements[k].value = c[k] ?? ''; });
+    f.elements.dealer_id.value = c.dealer_id || '';
+    document.getElementById('carTitle').textContent = id ? c.make + ' ' + c.model : this.t('newTitle');
+    const link = document.getElementById('carLink');
+    link.classList.toggle('hidden', !c.source_url); if (c.source_url) link.href = c.source_url;
+    document.getElementById('btnDel').classList.toggle('hidden', !id);
+    document.getElementById('btnDel').textContent = this.t('delete');
+    document.getElementById('carErr').textContent = '';
+    this.renderActs();
+    document.getElementById('dlgCar').showModal();
+  }
+
+  renderActs() {
+    const list = document.getElementById('actList'); list.replaceChildren();
+    if (!this.currentCarId) { list.append(this.el('p', 'note', this.t('saveFirst'))); return; }
+    this.data.activities.filter(a => a.car_id === this.currentCarId).forEach(a => {
+      const d = this.el('div', 'act');
+      d.append(this.el('div', 'when', this.date(a.created) + ' · ' + (this.t('at')[a.type] || a.type)), this.el('div', '', a.note));
+      list.append(d);
+    });
+  }
+
+  formData(form) {
+    const o = {}; new FormData(form).forEach((v, k) => { o[k] = v; }); return o;
+  }
+
+  async saveCar(e) {
+    if (e.submitter && e.submitter.value !== 'save') return;
+    e.preventDefault();
+    const body = this.formData(e.target); if (this.currentCarId) body.id = this.currentCarId;
+    try { const r = await this.call('save_car', body); this.currentCarId = r.id; this.render(); document.getElementById('dlgCar').close(); this.toast(this.t('saved')); }
+    catch (err) { document.getElementById('carErr').textContent = err.message; }
+  }
+
+  async deleteCar() {
+    const btn = document.getElementById('btnDel');
+    if (!this.deleteArmed) { this.deleteArmed = true; btn.textContent = this.t('deleteConfirm'); return; }
+    try { await this.call('delete_car', { id: this.currentCarId }); this.render(); document.getElementById('dlgCar').close(); this.toast(this.t('deleted')); }
+    catch (err) { document.getElementById('carErr').textContent = err.message; }
+  }
+
+  async addActivity() {
+    if (!this.currentCarId) return;
+    const note = document.getElementById('actNote');
+    try { await this.call('add_activity', { car_id: this.currentCarId, type: document.getElementById('actType').value, note: note.value }); note.value = ''; this.render(); this.renderActs(); }
+    catch (err) { document.getElementById('carErr').textContent = err.message; }
+  }
+
+  // ---------- dealer dialog ----------
+  openDealer(id) {
+    this.currentDealerId = id;
+    const f = document.getElementById('dealerForm');
+    const d = this.data.dealers.find(x => x.id === id) || { name: '', city: '', type: 'Händler', rating: 0, notes: '' };
+    ['name', 'city', 'type', 'rating', 'notes'].forEach(k => { f.elements[k].value = d[k]; });
+    document.getElementById('dealerErr').textContent = '';
+    document.getElementById('dlgDealer').showModal();
+  }
+
+  async saveDealer(e) {
+    if (e.submitter && e.submitter.value !== 'save') return;
+    e.preventDefault();
+    const body = this.formData(e.target); if (this.currentDealerId) body.id = this.currentDealerId;
+    try { await this.call('save_dealer', body); this.render(); document.getElementById('dlgDealer').close(); this.toast(this.t('saved')); }
+    catch (err) { document.getElementById('dealerErr').textContent = err.message; }
+  }
+
+  // ---------- misc ----------
+  async reset() {
+    const btn = document.getElementById('btnReset');
+    if (!this.resetArmed) { this.resetArmed = true; btn.textContent = this.t('resetConfirm'); return; }
+    this.resetArmed = false; btn.textContent = this.t('reset');
+    try { await this.call('reset', {}); this.render(); this.toast('✓'); } catch (err) { this.toast(err.message); }
+  }
+
+  toast(msg) {
+    const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(this.toastTimer); this.toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+}
+
+new CrmApp();
+</script>
+</body>
+</html>
